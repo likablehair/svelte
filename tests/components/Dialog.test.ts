@@ -80,6 +80,17 @@ describe('Dialog', () => {
 		expect(onclose.mock.calls[0][0]).toBeInstanceOf(KeyboardEvent);
 	});
 
+	test('closing the file picker of an input inside does not close it', async () => {
+		const onclose = vi.fn();
+		const { screen, dialog, state } = await openHarness({ onclose });
+		const input = screen.getByLabelText('Attachment').element() as HTMLInputElement;
+		input.dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true }));
+		await pause(50);
+		await expect.element(dialog).toBeVisible();
+		await expect.element(state).toHaveTextContent('open');
+		expect(onclose).not.toHaveBeenCalled();
+	});
+
 	test('a click on the backdrop closes it; clicks and drags that start inside do not', async () => {
 		const onclose = vi.fn();
 		const { screen, dialog } = await openHarness({ onclose });

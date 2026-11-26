@@ -25,6 +25,7 @@
 <div data-testid="wrapper" style={wrapperStyle}>
 	<Modal bind:open {...rest}>
 		<input aria-label="Name" />
+		<input type="file" aria-label="Attachment" />
 		{#if withForm}
 			<form method="dialog"><button>Send</button></form>
 		{/if}
