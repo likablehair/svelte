@@ -171,6 +171,30 @@ describe('AlertBanner', () => {
 		);
 	});
 
+	test('in a narrow banner the actions go under the text, aligned with it, and the close button stays at the top', async () => {
+		const screen = await render(AlertBanner, {
+			title: 'Free trial: 31 days left',
+			description: 'Choose a plan to keep going without interruptions.',
+			closable: true,
+			style: 'width: 360px',
+			appendSnippet: snippet(
+				'<span><button type="button">Choose a plan</button><button type="button">Call me</button></span>'
+			)
+		});
+		const action = screen.getByRole('button', { name: 'Choose a plan' }).element();
+		const close = screen.getByRole('button', { name: 'Dismiss' }).element();
+		const title = screen.getByText('Free trial: 31 days left').element();
+		const description = screen.getByText(/Choose a plan to keep going/).element();
+		expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			description.getBoundingClientRect().bottom
+		);
+		expect(Math.round(action.getBoundingClientRect().left)).toBe(
+			Math.round(title.getBoundingClientRect().left)
+		);
+		expect(close.getBoundingClientRect().top).toBeLessThan(description.getBoundingClientRect().top);
+		expect(title.getBoundingClientRect().width).toBeGreaterThan(200);
+	});
+
 	test('forwards native attributes to the root and the class object to each part', async () => {
 		const screen = await render(AlertBanner, {
 			id: 'banner',
