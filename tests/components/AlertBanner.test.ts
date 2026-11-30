@@ -11,6 +11,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import AlertBanner from '#lib/components/simple/notifiers/AlertBanner.svelte';
+import TextAction from '../fixtures/alert-banner/TextAction.svelte';
 import { renderWithDefaultLocale, snippet, text } from '../helpers.js';
 
 type Variant = 'info' | 'success' | 'warning' | 'error';
@@ -193,6 +194,23 @@ describe('AlertBanner', () => {
 		);
 		expect(close.getBoundingClientRect().top).toBeLessThan(description.getBoundingClientRect().top);
 		expect(title.getBoundingClientRect().width).toBeGreaterThan(200);
+	});
+
+	test.each(['sm', 'md', 'lg'] as const)(
+		'in a narrow banner the label of a %s text action lines up with the text',
+		async (size) => {
+			const screen = await render(TextAction, { size });
+			const action = screen.getByRole('button', { name: 'Choose a plan' }).element();
+			const title = screen.getByText('License expiring').element();
+			const label = action.getBoundingClientRect().left + parseFloat(getComputedStyle(action).paddingLeft);
+			expect(Math.round(label)).toBe(Math.round(title.getBoundingClientRect().left));
+		}
+	);
+
+	test('in a wide banner a text action keeps its place on the right', async () => {
+		const screen = await render(TextAction, { width: 720 });
+		const action = screen.getByRole('button', { name: 'Choose a plan' }).element();
+		expect(getComputedStyle(action).marginInlineStart).toBe('0px');
 	});
 
 	test('forwards native attributes to the root and the class object to each part', async () => {

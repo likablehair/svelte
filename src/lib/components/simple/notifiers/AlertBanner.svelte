@@ -1,5 +1,5 @@
 <!-- @component
-Message banner inside the page, with a colored icon, a title, a description, an optional action on the right (`appendSnippet`, which moves under the text when the banner is narrower than 480px) and an optional close button. Four variants: `info`, `success`, `warning`, `error`. It is announced by screen readers when it appears: `role="alert"` for warnings and errors, `role="status"` for the others (pass `role` to change it). The close button only calls `onclose`: the app removes the banner. Its variant is exposed as `data-variant` for app CSS.
+Message banner inside the page, with a colored icon, a title, a description, an optional action on the right (`appendSnippet`, which moves under the text when the banner is narrower than 480px; there a first text Button is shifted by its own padding, so its label lines up with the text) and an optional close button. Four variants: `info`, `success`, `warning`, `error`. It is announced by screen readers when it appears: `role="alert"` for warnings and errors, `role="status"` for the others (pass `role` to change it). The close button only calls `onclose`: the app removes the banner. Its variant is exposed as `data-variant` for app CSS.
 -->
 <script lang="ts" module>
 	const ICONS = {
@@ -243,6 +243,15 @@ Message banner inside the page, with a colored icon, a title, a description, an 
 					var(--alert-banner-icon-box-size, var(--alert-banner-default-icon-box-size)) +
 						var(--alert-banner-gap, var(--alert-banner-default-gap))
 				);
+			}
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text']:first-child) {
+				margin-inline-start: -14px;
+			}
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='sm']:first-child) {
+				margin-inline-start: -10px;
+			}
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='lg']:first-child) {
+				margin-inline-start: -18px;
 			}
 		}
 		.aurora-alert-banner-close {
