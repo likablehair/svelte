@@ -30,6 +30,7 @@ export function modal({ persistent, dismiss }: ModalOptions): Attachment<HTMLDia
 			request(event);
 		};
 		const onCancel = (event: Event) => {
+			if (event.target !== dialog) return;
 			event.preventDefault();
 			request(event);
 		};
