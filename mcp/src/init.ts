@@ -1,5 +1,5 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { type AppInfo, PACKAGE, skillSource } from './spec.ts';
 
 export const AGENTS = ['claude', 'codex', 'cursor', 'copilot'] as const;
@@ -124,7 +124,7 @@ function copySkill(source: string, target: string, version: string, changes: str
 	changes.push(`${existed ? 'Updated' : 'Added'} skill ${label}`);
 }
 
-const AGENTS_IMPORT = /(^|\s)@(\.\.?\/)*AGENTS\.md\b/m;
+const AGENTS_IMPORT = /(?:^|\s)@(\S*AGENTS\.md)\b/gm;
 
 function importAgentsMd(dir: string, agentsFile: string, changes: string[], notes: string[]) {
 	const files = ['CLAUDE.md', '.claude/CLAUDE.md'].map((path) => join(dir, path)).filter((path) => existsSync(path));
@@ -132,11 +132,20 @@ function importAgentsMd(dir: string, agentsFile: string, changes: string[], note
 		if (existsSync(join(dir, 'CLAUDE.local.md'))) notes.push('Claude Code reads AGENTS.md only when there is no CLAUDE.local.md: add the line @AGENTS.md to it.');
 		return;
 	}
-	if (files.some((file) => realpathSync(file) === realpathSync(agentsFile) || AGENTS_IMPORT.test(readFileSync(file, 'utf8')))) return;
+	if (files.some((file) => realpathSync(file) === realpathSync(agentsFile) || importsFile(file, agentsFile))) return;
 	const [file] = files;
 	const text = readFileSync(file, 'utf8');
 	const line = `@${relative(dirname(file), agentsFile)}`;
 	writeIfChanged(file, `${text.trimEnd()}${text.trim() ? '\n\n' : ''}${line}\n`, changes, `${relative(dir, file)} (${line}: with a CLAUDE.md, Claude Code reads AGENTS.md only through it)`);
+}
+
+function importsFile(file: string, target: string) {
+	const wanted = realpathSync(target);
+	for (const [, path] of readFileSync(file, 'utf8').matchAll(AGENTS_IMPORT)) {
+		const imported = resolve(dirname(file), path);
+		if (existsSync(imported) && realpathSync(imported) === wanted) return true;
+	}
+	return false;
 }
 
 export function init(app: AppInfo, specVersion: string, options: InitOptions = {}): InitResult {

@@ -142,6 +142,27 @@ describe('init', () => {
 		expect(read(linked, 'CLAUDE.md')).toContain('<!-- aurora:start -->');
 	});
 
+	test('an import counts only when it reaches the AGENTS.md of the app, resolved from the file that contains it', () => {
+		const monorepo = appWithLibrary('5.1.0');
+		writeFileSync(join(monorepo, 'CLAUDE.md'), 'Shared rules: @../AGENTS.md\n');
+		init(appInfo(monorepo), '5.1.0');
+		expect(read(monorepo, 'CLAUDE.md')).toBe('Shared rules: @../AGENTS.md\n\n@AGENTS.md\n');
+
+		const nested = appWithLibrary('5.1.0');
+		mkdirSync(join(nested, '.claude'));
+		writeFileSync(join(nested, '.claude/AGENTS.md'), '# Other rules\n');
+		writeFileSync(join(nested, '.claude/CLAUDE.md'), 'Rules: @AGENTS.md\n');
+		init(appInfo(nested), '5.1.0');
+		expect(read(nested, '.claude/CLAUDE.md')).toBe('Rules: @AGENTS.md\n\n@../AGENTS.md\n');
+
+		const done = appWithLibrary('5.1.0');
+		mkdirSync(join(done, '.claude'));
+		writeFileSync(join(done, '.claude/CLAUDE.md'), 'Rules: @../AGENTS.md.\n');
+		const result = init(appInfo(done), '5.1.0');
+		expect(read(done, '.claude/CLAUDE.md')).toBe('Rules: @../AGENTS.md.\n');
+		expect(result.changes.some((change) => change.startsWith('.claude/CLAUDE.md'))).toBe(false);
+	});
+
 	test('leaves CLAUDE.md alone when Claude Code is not configured', () => {
 		const dir = appWithLibrary('5.1.0');
 		writeFileSync(join(dir, 'CLAUDE.md'), 'Rules.\n');
