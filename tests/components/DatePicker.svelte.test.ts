@@ -154,6 +154,22 @@ describe('DatePicker', () => {
 			await expect.element(button('Previous year')).not.toBeInTheDocument();
 		});
 
+		test.each(['', '--button-default-sm-height: 34px', '--button-height: 40px'])(
+			'with two months each title has a space as wide as the missing arrow (app CSS: "%s")',
+			async (css) => {
+				document.documentElement.style.cssText = css;
+				try {
+					await render(DatePicker, { selectedDate: new Date(2026, 9, 9), months: 2 });
+					const spacers = [...picker().querySelectorAll<HTMLElement>('.aurora-date-picker-arrow-spacer')];
+					expect(spacers).toHaveLength(2);
+					for (const [index, spacer] of spacers.entries())
+						expect(spacer.getBoundingClientRect().width).toBe(arrows()[index].getBoundingClientRect().width);
+				} finally {
+					document.documentElement.style.cssText = '';
+				}
+			}
+		);
+
 		test('custom labels name the arrows', async () => {
 			await render(DatePicker, {
 				selectedDate: new Date(2026, 9, 9),

@@ -223,6 +223,37 @@ describe('Button', () => {
 		expect(style.height).toBe('50px');
 	});
 
+	test.each([
+		['sm', '10px'],
+		['md', '14px'],
+		['lg', '18px']
+	] as const)('a %s button has no vertical padding and %s on the sides', async (size, sides) => {
+		const screen = await render(Button, { size, children: text('Go') });
+		const style = getComputedStyle(screen.getByRole('button').element());
+		expect([style.paddingTop, style.paddingLeft, style.paddingRight]).toEqual(['0px', sides, sides]);
+	});
+
+	test.each([
+		['md', '--button-default-padding-inline: 20px', '', '0px', '20px'],
+		['sm', '--button-default-sm-padding-inline: 16px', '', '0px', '16px'],
+		['lg', '--button-default-lg-padding-inline: 24px', '', '0px', '24px'],
+		['md', '--button-default-padding: 4px 8px', '', '4px', '8px'],
+		['md', '--button-default-padding-inline: 20px', '--button-padding: 2px 6px', '2px', '6px'],
+		['md', '', '--button-default-padding: 10px 20px', '10px', '20px']
+	] as const)(
+		'a %s button with "%s" in the app CSS and "%s" on the instance has %s of vertical padding and %s on the sides',
+		async (size, app, instance, block, sides) => {
+			document.documentElement.style.cssText = app;
+			try {
+				const screen = await render(Button, { size, children: text('Go'), style: instance });
+				const style = getComputedStyle(screen.getByRole('button').element());
+				expect([style.paddingTop, style.paddingLeft, style.paddingRight]).toEqual([block, sides, sides]);
+			} finally {
+				document.documentElement.style.cssText = '';
+			}
+		}
+	);
+
 	test('unlayered app CSS wins over the component rules', async () => {
 		const sheet = document.createElement('style');
 		sheet.textContent = '.app-override { background: rgb(4, 5, 6); }';

@@ -207,6 +207,35 @@ describe('AlertBanner', () => {
 		}
 	);
 
+	test.each([
+		['md', '--button-default-padding-inline: 21px', '21px'],
+		['sm', '--button-default-sm-padding-inline: 17px', '17px'],
+		['lg', '--button-default-lg-padding-inline: 25px', '25px']
+	] as const)(
+		'in a narrow banner a %s text action still lines up with the text when the app sets %s',
+		async (size, app, padding) => {
+			document.documentElement.style.cssText = app;
+			try {
+				const screen = await render(TextAction, { size });
+				const action = screen.getByRole('button', { name: 'Choose a plan' }).element();
+				const title = screen.getByText('License expiring').element();
+				expect(getComputedStyle(action).paddingLeft).toBe(padding);
+				const label = action.getBoundingClientRect().left + parseFloat(padding);
+				expect(Math.round(label)).toBe(Math.round(title.getBoundingClientRect().left));
+			} finally {
+				document.documentElement.style.cssText = '';
+			}
+		}
+	);
+
+	test('in a narrow banner an icon-only text action is not shifted: it has no padding to make up for', async () => {
+		const screen = await render(TextAction, { iconOnly: true });
+		const action = screen.getByRole('button', { name: 'More actions' }).element();
+		const title = screen.getByText('License expiring').element();
+		expect(getComputedStyle(action).marginInlineStart).toBe('0px');
+		expect(Math.round(action.getBoundingClientRect().left)).toBe(Math.round(title.getBoundingClientRect().left));
+	});
+
 	test('in a wide banner a text action keeps its place on the right', async () => {
 		const screen = await render(TextAction, { width: 720 });
 		const action = screen.getByRole('button', { name: 'Choose a plan' }).element();

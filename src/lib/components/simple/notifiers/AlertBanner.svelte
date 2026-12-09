@@ -244,14 +244,14 @@ Message banner inside the page, with a colored icon, a title, a description, an 
 						var(--alert-banner-gap, var(--alert-banner-default-gap))
 				);
 			}
-			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text']:first-child) {
-				margin-inline-start: -14px;
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text']:not(.aurora-button-icon-only):first-child) {
+				margin-inline-start: calc(-1 * var(--button-default-padding-inline));
 			}
-			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='sm']:first-child) {
-				margin-inline-start: -10px;
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='sm']:not(.aurora-button-icon-only):first-child) {
+				margin-inline-start: calc(-1 * var(--button-default-sm-padding-inline));
 			}
-			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='lg']:first-child) {
-				margin-inline-start: -18px;
+			.aurora-alert-banner-append > :global(.aurora-button[data-shape='text'][data-size='lg']:not(.aurora-button-icon-only):first-child) {
+				margin-inline-start: calc(-1 * var(--button-default-lg-padding-inline));
 			}
 		}
 		.aurora-alert-banner-close {
