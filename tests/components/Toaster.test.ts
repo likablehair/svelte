@@ -189,6 +189,17 @@ describe('Toaster', () => {
 		expect(onclose).toHaveBeenCalledExactlyOnceWith('action');
 	});
 
+	test('the action stays on the right of the text, even though a toast is narrower than an AlertBanner that moves it under', async () => {
+		await render(Toaster);
+		addToast({ title: 'Payment failed', description: 'The card was declined by the issuer.', action: { label: 'Retry' } });
+		const retry = toast('Payment failed').getByRole('button', { name: 'Retry' });
+		await expect.element(retry).toBeVisible();
+		const action = retry.element();
+		const description = toast('Payment failed').getByText('The card was declined by the issuer.').element();
+		expect(action.getBoundingClientRect().left).toBeGreaterThanOrEqual(description.getBoundingClientRect().right);
+		expect(action.getBoundingClientRect().top).toBeLessThan(description.getBoundingClientRect().bottom);
+	});
+
 	test('an action with href is a link that closes the toast', async () => {
 		await render(Toaster);
 		const onclose = vi.fn();
