@@ -1,5 +1,5 @@
 <!-- @component
-Autocomplete whose options come from a server: while the user types, it calls `searcher` with the text and shows the items it returns. A search starts when the text reaches `searchThreshold` characters (2 by default), `debounceTimeout` ms after the last keystroke, and only while the list is open; a newer search aborts the older one through `signal`, so a slow response never replaces a newer one. While searching, the field shows a spinner and the list shows skeleton rows. Below the threshold the list shows `items`, for example recent choices, filtered locally, or a "Type at least N characters" row. A failed search shows an error row and calls `onerror`. With `searchThreshold={0}` the first search runs as soon as the list opens. The results of the last search are kept, so reopening the list with the same text does not search again; `search()`, called through `bind:this`, runs the search again for the current text. Everything else works as in `Autocomplete`, including its props, snippets, events and `--autocomplete-*` variables.
+Autocomplete whose options come from a server: while the user types, it calls `searcher` with the text and shows the items it returns. A search starts when the text reaches `searchThreshold` characters (2 by default), `debounceTimeout` ms after the last keystroke, and only while the list is open; a newer search aborts the older one through `signal`, so a slow response never replaces a newer one. While searching, the field shows a spinner and the list shows skeleton rows. Below the threshold the list shows `items`, for example recent choices, filtered locally, or a "Type at least N characters" row. A failed search shows an error row and calls `onerror`. With `searchThreshold={0}` the first search runs as soon as the list opens. The results of the last search are kept, so reopening the list or typing back the same text does not search again, and stops a search still waiting or running; `search()`, called through `bind:this`, runs the search again for the current text. Everything else works as in `Autocomplete`, including its props, snippets, events and `--autocomplete-*` variables.
 -->
 <script lang="ts" generics="Data">
 	import '../../../css/tokens.css';
@@ -129,7 +129,10 @@ Autocomplete whose options come from a server: while the user types, it calls `s
 			untrack(stop);
 			return;
 		}
-		if (untrack(() => resultsFor === query && !failed)) return;
+		if (untrack(() => resultsFor === query && !failed)) {
+			untrack(stop);
+			return;
+		}
 		untrack(() => (searching = true));
 		const timer = setTimeout(() => run(query), opening ? 0 : debounceTimeout);
 		return () => clearTimeout(timer);
