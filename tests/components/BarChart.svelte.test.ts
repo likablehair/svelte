@@ -40,6 +40,23 @@ function withChart(props: Record<string, unknown>) {
 	};
 }
 
+type CategoryScaleOptions = {
+	grid: { drawTicks: boolean; tickLength: number };
+	ticks: { padding: number; font: { size: number; family: string } };
+};
+
+function labelRoom(scale: Chart['scales'][string]) {
+	const { grid, ticks } = scale.options as unknown as CategoryScaleOptions;
+	return scale.width - (grid.drawTicks ? grid.tickLength : 0) - ticks.padding;
+}
+
+function textWidth(scale: Chart['scales'][string], text: string) {
+	const { font } = (scale.options as unknown as CategoryScaleOptions).ticks;
+	const context = document.createElement('canvas').getContext('2d')!;
+	context.font = `${font.size}px ${font.family}`;
+	return context.measureText(text).width;
+}
+
 async function renderChart(props: Record<string, unknown>) {
 	const { box, props: all } = withChart(props);
 	const screen = await render(BarChart, all as unknown as ComponentProps<typeof BarChart>);
@@ -109,6 +126,69 @@ describe('BarChart', () => {
 		expect(chart().options.indexAxis).toBe('y');
 		expect(root).toHaveAttribute('data-rows');
 		expect(root.querySelector('.aurora-chart-plot')!.getBoundingClientRect().height).toBe(200);
+	});
+
+	test('horizontal with one row and the height of its rows: the hidden table does not make the chart scroll', async () => {
+		const { screen, root } = await renderChart({
+			data: { labels: ['Not given'], datasets: [{ label: 'New companies', data: [7] }] },
+			label: 'Where they heard of us',
+			horizontal: true,
+			style: '--bar-chart-height: auto'
+		});
+		await expect.element(screen.getByRole('table', { name: 'Where they heard of us' })).toBeInTheDocument();
+		expect(root.scrollHeight).toBe(root.clientHeight);
+		expect(root.scrollWidth).toBe(root.clientWidth);
+	});
+
+	test('horizontal: a long label takes as many lines as the row holds, then ends with …; tooltip and table keep it whole', async () => {
+		const label = 'Waiting for the payment of the first invoice after the end of the free trial period';
+		const data = { labels: [label, 'Paid'], datasets: [{ label: 'Companies', data: [3, 9] }] };
+		const wide = await renderChart({ data, horizontal: true, label: 'Companies by status', style: '--bar-chart-width: 240px' });
+		const scale = wide.chart().scales.y;
+		const [first, second] = scale.ticks.map((tick) => tick.label);
+		expect(second).toBe('Paid');
+		expect(Array.isArray(first)).toBe(true);
+		const lines = first as string[];
+		expect(lines).toHaveLength(2);
+		expect(lines[1].endsWith('…')).toBe(true);
+		for (const line of lines) expect(textWidth(scale, line)).toBeLessThanOrEqual(labelRoom(scale));
+		await expect
+			.element(wide.screen.getByRole('table', { name: 'Companies by status' }).getByRole('rowheader', { name: label }))
+			.toBeInTheDocument();
+		await expect
+			.poll(() => {
+				hover(wide.chart(), 0, 0);
+				return wide.root.querySelector('.aurora-chart-tooltip-title')?.textContent;
+			})
+			.toBe(label);
+		const area = { ...wide.chart().chartArea };
+		wide.screen.unmount();
+
+		const short = await renderChart({
+			data: { labels: ['Waiting', 'Paid'], datasets: [{ label: 'Companies', data: [3, 9] }] },
+			horizontal: true,
+			style: '--bar-chart-width: 240px'
+		});
+		expect(short.chart().chartArea.top).toBe(area.top);
+		expect(short.chart().chartArea.bottom).toBe(area.bottom);
+		short.screen.unmount();
+
+		const plans = await renderChart({
+			data: { labels: ['Manual, with no plan', 'Suite'], datasets: [{ label: 'Companies', data: [10, 1] }] },
+			horizontal: true,
+			style: '--bar-chart-width: 290px'
+		});
+		const planScale = plans.chart().scales.y;
+		const manual = planScale.ticks[0].label as string | string[];
+		expect(textWidth(planScale, 'Manual, with no plan')).toBeGreaterThan(labelRoom(planScale));
+		expect(textWidth(planScale, 'Manual, with no plan')).toBeLessThanOrEqual(planScale.maxWidth - 6);
+		expect(manual).toEqual(['Manual, with no', 'plan']);
+		plans.screen.unmount();
+
+		const low = await renderChart({ data, horizontal: true, style: '--bar-chart-width: 240px; --bar-chart-row-height: 24px' });
+		const [single] = low.chart().scales.y.ticks.map((tick) => tick.label);
+		expect(typeof single).toBe('string');
+		expect((single as string).endsWith('…')).toBe(true);
 	});
 
 	test('stacked puts the series on top of each other', async () => {

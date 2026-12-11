@@ -741,6 +741,25 @@ describe('Filters', () => {
 			await expect.poll(panelElement).toBeNull();
 		});
 
+		test.each(['', '--button-default-sm-height: 22px', '--global-input-height: 44px'])(
+			'the delete button of a row sits in the middle of the field line (app CSS: "%s")',
+			async (css) => {
+				document.documentElement.style.cssText = css;
+				try {
+					const { filtersButton } = await setup({}, initial());
+					await filtersButton.click();
+					await expect.element(panel()).toBeVisible();
+					for (const row of rows()) {
+						const field = fieldSelect(row.element).getBoundingClientRect();
+						const remove = row.element.querySelector('.aurora-filter-row-actions .aurora-button')!.getBoundingClientRect();
+						expect(remove.top + remove.height / 2).toBeCloseTo(field.top + field.height / 2, 0);
+					}
+				} finally {
+					document.documentElement.style.cssText = '';
+				}
+			}
+		);
+
 		test('Add filter adds an empty row; choosing a field sets its default operator', async () => {
 			const { value, onchange } = await setup({}, initial());
 			await openPanel();

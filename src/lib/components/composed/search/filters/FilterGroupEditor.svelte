@@ -312,8 +312,9 @@
 
 		.aurora-filter-row-actions {
 			display: flex;
+			align-items: center;
 			gap: 4px;
-			margin-top: calc((var(--global-input-height) - 30px) / 2);
+			min-height: var(--global-input-height);
 		}
 
 		.aurora-filter-row-logic :global(.aurora-select) {

@@ -377,23 +377,25 @@
 		{/if}
 	</div>
 	{#if legendShown && position !== 'top'}{@render legendBlock()}{/if}
-	<table class="aurora-chart-table">
-		{#if label}<caption>{label}</caption>{/if}
-		<thead>
-			<tr>
-				{#each data.head as cell, i (i)}<th scope="col">{cell}</th>{/each}
-			</tr>
-		</thead>
-		<tbody>
-			{#each data.rows as row, r (r)}
+	<div class="aurora-chart-table">
+		<table>
+			{#if label}<caption>{label}</caption>{/if}
+			<thead>
 				<tr>
-					{#each row as cell, i (i)}
-						{#if i === 0}<th scope="row">{cell}</th>{:else}<td>{cell}</td>{/if}
-					{/each}
+					{#each data.head as cell, i (i)}<th scope="col">{cell}</th>{/each}
 				</tr>
-			{/each}
-		</tbody>
-	</table>
+			</thead>
+			<tbody>
+				{#each data.rows as row, r (r)}
+					<tr>
+						{#each row as cell, i (i)}
+							{#if i === 0}<th scope="row">{cell}</th>{:else}<td>{cell}</td>{/if}
+						{/each}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </div>
 
 <style>
