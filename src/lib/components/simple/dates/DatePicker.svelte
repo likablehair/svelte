@@ -421,7 +421,7 @@ Calendar panel to choose a day or, with `range`, a range of days: the title of t
 		}
 
 		.aurora-date-picker-arrow-spacer {
-			width: var(--button-default-sm-height, 28px);
+			width: var(--button-width, var(--button-height, var(--button-default-sm-height)));
 		}
 
 		.aurora-date-picker-arrow[inert] {

@@ -5,9 +5,12 @@
 		--button-default-height: 34px;
 		--button-default-sm-height: 28px;
 		--button-default-lg-height: 40px;
-		--button-default-padding: 0 14px;
-		--button-default-sm-padding: 0 10px;
-		--button-default-lg-padding: 0 18px;
+		--button-default-padding-inline: 14px;
+		--button-default-sm-padding-inline: 10px;
+		--button-default-lg-padding-inline: 18px;
+		--button-default-padding: 0 var(--button-default-padding-inline);
+		--button-default-sm-padding: 0 var(--button-default-sm-padding-inline);
+		--button-default-lg-padding: 0 var(--button-default-lg-padding-inline);
 		--button-default-font-size: 13.5px;
 		--button-default-sm-font-size: 12.5px;
 		--button-default-lg-font-size: 14.5px;

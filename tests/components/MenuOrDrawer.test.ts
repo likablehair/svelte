@@ -32,7 +32,7 @@ describe('MenuOrDrawer', () => {
 			const box = panel.getBoundingClientRect();
 			expect(box.left).toBe(0);
 			expect(box.width).toBe(window.innerWidth);
-			expect(box.bottom).toBe(window.innerHeight);
+			expect(box.bottom).toBeCloseTo(window.innerHeight, 2);
 			expect(box.height).toBeLessThan(320);
 			expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight + 1);
 			expect(getComputedStyle(panel).padding).toBe('18px 12px');

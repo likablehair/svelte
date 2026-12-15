@@ -285,6 +285,60 @@ describe('AsyncAutocomplete', () => {
 		await expect.poll(() => searcher.mock.calls.length).toBe(2);
 	});
 
+	test('typing back the text of the last results, before the next search, stops searching', async () => {
+		const searcher = instant();
+		let searching: boolean | undefined;
+		const screen = await render(AsyncAutocomplete, {
+			label: 'Client',
+			searcher,
+			debounceTimeout: 300,
+			get searching() {
+				return searching;
+			},
+			set searching(value) {
+				searching = value;
+			}
+		});
+		await screen.getByRole('combobox').click();
+		await userEvent.keyboard('mar');
+		await expect.poll(optionLabels).toEqual(MAR);
+		await expect.poll(() => searching).toBe(false);
+
+		await userEvent.keyboard('c');
+		expect(searching).toBe(true);
+		await userEvent.keyboard('{Backspace}');
+		await expect.poll(() => searching).toBe(false);
+		const root = screen.container.querySelector('.aurora-autocomplete')!;
+		expect(root).not.toHaveAttribute('data-loading');
+		expect(optionLabels()).toEqual(MAR);
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		expect(searcher).toHaveBeenCalledOnce();
+	});
+
+	test('typing back the text of the last results aborts the search still running', async () => {
+		const { searcher, calls } = deferred();
+		const screen = await render(AsyncAutocomplete, {
+			label: 'Client',
+			searcher,
+			debounceTimeout: 0
+		});
+		await screen.getByRole('combobox').click();
+		await userEvent.fill(screen.getByRole('combobox'), 'mar');
+		await expect.poll(() => calls.length).toBe(1);
+		calls[0].resolve(find('mar'));
+		await expect.poll(optionLabels).toEqual(MAR);
+
+		await userEvent.keyboard('c');
+		await expect.poll(() => calls.length).toBe(2);
+		await userEvent.keyboard('{Backspace}');
+		await expect.poll(() => calls[1].signal.aborted).toBe(true);
+		const root = screen.container.querySelector('.aurora-autocomplete')!;
+		await expect.poll(() => root.hasAttribute('data-loading')).toBe(false);
+		calls[1].resolve(find('marc'));
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(optionLabels()).toEqual(MAR);
+	});
+
 	test('searches only while the list is open, and at once when it opens', async () => {
 		const searcher = instant();
 		const screen = await render(AsyncAutocomplete, {

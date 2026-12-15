@@ -1,4 +1,4 @@
-import type { Chart, Plugin, ScriptableContext, TooltipItem } from 'chart.js';
+import type { CartesianScaleOptions, Chart, Plugin, Scale, ScriptableContext, TooltipItem } from 'chart.js';
 import type { ChartTheme, ChartTable } from './theme.js';
 import { axisFormatter, valueFormatter } from './format.js';
 import type { ChartData, ChartFormat, ChartLegendItem, ChartSeries } from './types.js';
@@ -14,6 +14,10 @@ export interface PreparedSeries {
 }
 
 const LIBRARY_KEYS = ['label', 'data', 'color', 'type', 'axis', 'format', 'dashed', 'area'] as const;
+const CATEGORY_PADDING = 6;
+const AUTO_SKIP_PADDING = 12;
+const LABEL_LINE_HEIGHT = 1.2;
+const ROW_LABEL_GAP = 12;
 
 export function passthrough(series: ChartSeries): Record<string, unknown> {
 	const extra: Record<string, unknown> = {};
@@ -158,9 +162,16 @@ export function tooltipCallbacks(prepared: PreparedSeries[], format: ChartFormat
 export function cartesianScales(
 	theme: ChartTheme,
 	prepared: PreparedSeries[],
-	options: { horizontal: boolean; stacked: boolean; format: ChartFormat | undefined; locale: string; beginAtZero: boolean }
+	options: {
+		horizontal: boolean;
+		stacked: boolean;
+		format: ChartFormat | undefined;
+		locale: string;
+		beginAtZero: boolean;
+		rowHeight?: number;
+	}
 ) {
-	const { horizontal, stacked, format, locale, beginAtZero } = options;
+	const { horizontal, stacked, format, locale, beginAtZero, rowHeight = 0 } = options;
 	const tick = {
 		color: theme.color(theme.value('tick-color')),
 		font: { family: theme.value('tick-font-family'), size: theme.length('tick-font-size') }
@@ -177,17 +188,85 @@ export function cartesianScales(
 		border: { display: false, dash: [3, 4] },
 		ticks: { ...tick, padding: 8, maxTicksLimit: 5, callback: axisFormatter(fmt, locale) }
 	});
+	const categoryTicks = { ...tick, padding: CATEGORY_PADDING, maxRotation: 0, autoSkipPadding: AUTO_SKIP_PADDING };
 	const category = {
 		type: 'category',
 		stacked,
 		grid: { display: false },
 		border: { display: false },
-		ticks: { ...tick, padding: 6, maxRotation: 0, autoSkipPadding: 12 }
+		ticks: categoryTicks
+	};
+	const rows = {
+		...category,
+		ticks: {
+			...categoryTicks,
+			autoSkip: false,
+			font: { ...tick.font, lineHeight: LABEL_LINE_HEIGHT },
+			callback: rowLabel(tick.font, rowHeight)
+		},
+		afterFit: keepOneLineMargins(tick.font)
 	};
 	const main = valueAxis(format ?? left?.series.format, true);
-	const scales: Record<string, unknown> = horizontal ? { y: category, x: main } : { x: category, y: main };
+	const scales: Record<string, unknown> = horizontal ? { y: rows, x: main } : { x: category, y: main };
 	if (right) scales[horizontal ? 'x1' : 'y1'] = valueAxis(right.series.format ?? format, false);
 	return scales;
+}
+
+function rowLabel(font: { family: string; size: number }, rowHeight: number) {
+	const maxLines = Math.max(1, Math.floor((rowHeight - ROW_LABEL_GAP) / (font.size * LABEL_LINE_HEIGHT)));
+	return function (this: Scale<CartesianScaleOptions>, value: number | string): string | string[] {
+		const label = this.getLabelForValue(Number(value));
+		const { grid, ticks } = this.options;
+		const tickMark = grid.drawTicks ? (grid.tickLength ?? 0) : 0;
+		const room = this.maxWidth - tickMark - ticks.padding;
+		const context = this.ctx;
+		context.save();
+		context.font = `${font.size}px ${font.family}`;
+		const lines = fitLabel(label, room, maxLines, (text) => context.measureText(text).width);
+		context.restore();
+		return lines.length === 1 ? lines[0] : lines;
+	};
+}
+
+function keepOneLineMargins(font: { size: number }) {
+	const margin = (font.size * LABEL_LINE_HEIGHT) / 2 + CATEGORY_PADDING;
+	return (scale: Scale) => {
+		scale.paddingTop = Math.min(scale.paddingTop, margin);
+		scale.paddingBottom = Math.min(scale.paddingBottom, margin);
+	};
+}
+
+export function fitLabel(label: string, width: number, maxLines: number, measure: (text: string) => number): string[] {
+	if (measure(label) <= width) return [label];
+	const lines = wrappedLines(label, width, measure);
+	if (lines.length > maxLines) {
+		const rest = lines.splice(maxLines - 1).join(' ');
+		lines.push(rest);
+	}
+	return lines.map((line) => withEllipsis(line, width, measure));
+}
+
+function wrappedLines(label: string, width: number, measure: (text: string) => number): string[] {
+	const lines: string[] = [];
+	let line = '';
+	for (const word of label.trim().split(/\s+/)) {
+		const longer = line === '' ? word : `${line} ${word}`;
+		if (line !== '' && measure(longer) > width) {
+			lines.push(line);
+			line = word;
+		} else {
+			line = longer;
+		}
+	}
+	lines.push(line);
+	return lines;
+}
+
+function withEllipsis(text: string, width: number, measure: (text: string) => number): string {
+	if (measure(text) <= width) return text;
+	let kept = text;
+	while (kept !== '' && measure(`${kept}…`) > width) kept = kept.slice(0, -1);
+	return `${kept.trimEnd()}…`;
 }
 
 export function cartesianTable(data: ChartData, prepared: PreparedSeries[], format: ChartFormat | undefined, locale: string): ChartTable {

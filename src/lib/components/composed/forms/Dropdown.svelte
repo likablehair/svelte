@@ -370,7 +370,7 @@ Button that opens a list of options (`items`) and picks one or, with `multiple`,
 			--icon-size: var(--dropdown-clear-icon-size, var(--dropdown-default-clear-icon-size));
 
 			position: absolute;
-			inset-inline-end: 14px;
+			inset-inline-end: var(--button-default-padding-inline);
 			top: 50%;
 			translate: calc(
 					(var(--dropdown-clear-size, var(--dropdown-default-clear-size)) -

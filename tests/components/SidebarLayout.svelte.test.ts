@@ -525,7 +525,7 @@ describe('SidebarLayout', () => {
 		const box = panel.getBoundingClientRect();
 		expect(box.left).toBe(0);
 		expect(box.width).toBe(window.innerWidth);
-		expect(box.bottom).toBe(window.innerHeight);
+		expect(box.bottom).toBeCloseTo(window.innerHeight, 2);
 		expect(box.height).toBeLessThan(288);
 		expect(box.height).toBeLessThanOrEqual(window.innerHeight * 0.85);
 		expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight + 1);

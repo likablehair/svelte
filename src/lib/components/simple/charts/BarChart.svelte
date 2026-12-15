@@ -35,7 +35,7 @@ Bar chart drawn with chart.js. Pass `data` as `{ labels, datasets: [{ label, dat
 		data: ChartData;
 		/** Name of the chart for screen readers, also the caption of the hidden table of values. */
 		label?: string;
-		/** Horizontal bars: categories on the vertical axis, one row each (`--bar-chart-row-height`); the chart grows with the rows and scrolls when `--bar-chart-height` is smaller. */
+		/** Horizontal bars: categories on the vertical axis, one row each (`--bar-chart-row-height`); the chart grows with the rows and scrolls when `--bar-chart-height` is smaller. A label wider than half the chart goes on as many lines as the row holds and ends with …; the tooltip and the hidden table keep it whole. */
 		horizontal?: boolean;
 		/** Puts the series on top of each other instead of side by side. */
 		stacked?: boolean;
@@ -118,7 +118,14 @@ Bar chart drawn with chart.js. Pass `data` as `{ labels, datasets: [{ label, dat
 			options: {
 				indexAxis: horizontal ? 'y' : 'x',
 				interaction: { mode: 'index', intersect: false, axis: horizontal ? 'y' : 'x' },
-				scales: cartesianScales(theme, prepared, { horizontal, stacked, format, locale, beginAtZero: true }),
+				scales: cartesianScales(theme, prepared, {
+					horizontal,
+					stacked,
+					format,
+					locale,
+					beginAtZero: true,
+					rowHeight: theme.length('row-height')
+				}),
 				plugins: { tooltip: { callbacks: tooltipCallbacks(prepared, format, locale) } }
 			}
 		};

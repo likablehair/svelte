@@ -74,6 +74,10 @@
 			--alert-banner-padding: var(--toast-padding, var(--toast-default-padding));
 		}
 
+		:global(.aurora-alert-banner.aurora-toast) {
+			container-name: none;
+		}
+
 		.aurora-toast-progress {
 			display: block;
 			margin-top: 8px;

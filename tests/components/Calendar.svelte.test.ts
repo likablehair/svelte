@@ -173,12 +173,12 @@ describe('Calendar', () => {
 
 	describe('choosing a day', () => {
 		test('a click selects the day and calls onchange and ondayClick (no detail wrapper)', async () => {
-			const state = bound();
+			const state = bound({ visibleMonth: 9, visibleYear: 2026 });
 			const onchange = vi.fn();
 			const ondayClick = vi.fn((event: { date: Date }) => {
 				expect(state.selectedDate).toBe(event.date);
 			});
-			await render(Calendar, withBound({ visibleMonth: 9, visibleYear: 2026, onchange, ondayClick }, state));
+			await render(Calendar, withBound({ onchange, ondayClick }, state));
 			await day('2026-10-14').click();
 			expect(toISODate(state.selectedDate!)).toBe('2026-10-14');
 			expect(state.selectedDate!.getHours()).toBe(0);
